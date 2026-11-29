@@ -13,7 +13,7 @@
 
   <artifactId>json-docs</artifactId>
   <name>JSON documentation</name>
-  <description>The guide published at https://imgn-dev.github.io/json/, and the generator that turns its Markdown into HTML. Not published.</description>
+  <description>The guide published at https://imgn.dev/json/, and the generator that turns its Markdown into HTML. Not published.</description>
 
   <properties>
     <!-- Never installed or deployed: the guide goes to GitHub Pages. -->

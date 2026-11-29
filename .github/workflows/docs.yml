@@ -1,8 +1,8 @@
 name: API docs
 
 # Publishes or removes the API documentation of a released version on the
-# gh-pages branch, served at https://imgn-dev.github.io/json/api/, and publishes
-# the guide of the newest version at https://imgn-dev.github.io/json/. The
+# gh-pages branch, served at https://imgn.dev/json/api/, and publishes
+# the guide of the newest version at https://imgn.dev/json/. The
 # release workflow calls it; run it by hand to publish an older version again,
 # to remove one that was never published to Maven Central, or to publish the
 # guide alone, from a branch, between releases. Every push to main replaces

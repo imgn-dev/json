@@ -68,7 +68,7 @@ module_path=$(awk 1 "$work"/classpath-*.txt | tr ':' '\n' \
 # as gaia publishes it at the version this checkout uses: a released version, or
 # the snapshot. Its element-list is fetched beforehand, retried, as javadoc would
 # fetch it once and, with -Werror, fail.
-GAIA_DOCS=https://imgn-dev.github.io/gaia/api
+GAIA_DOCS=https://imgn.dev/gaia/api
 gaia_version=$(sed -nE 's|.*<gaia.version>([^<]+)</gaia.version>.*|\1|p' "$checkout/pom.xml" | head -n 1)
 [[ -n $gaia_version ]] || die "No gaia.version in $checkout/pom.xml."
 if [[ $gaia_version == *-SNAPSHOT ]]; then

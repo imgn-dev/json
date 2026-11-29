@@ -1,8 +1,8 @@
 # json
 
 json is a fast, strict [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) JSON parser and writer for Java 25 or later,
-with no dependency besides [gaia-core](https://imgn-dev.github.io/gaia/). Every class is documented in the
-[API documentation](https://imgn-dev.github.io/json/api/latest/).
+with no dependency besides [gaia-core](https://imgn.dev/gaia/). Every class is documented in the
+[API documentation](https://imgn.dev/json/api/latest/).
 
 - It validates a whole document before anything is read from it, and rejects everything that is not JSON. See
   [Errors and limits](errors.md).

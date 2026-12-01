@@ -69,17 +69,6 @@
             <executable>java</executable>
           </configuration>
         </plugin>
-        <!-- A release is published as soon as Central validates it, and the build
-             waits until it is published, so that the release is tagged only then. -->
-        <plugin>
-          <groupId>org.sonatype.central</groupId>
-          <artifactId>central-publishing-maven-plugin</artifactId>
-          <configuration>
-            <autoPublish>true</autoPublish>
-            <waitUntil>published</waitUntil>
-            <waitMaxTime>3600</waitMaxTime>
-          </configuration>
-        </plugin>
       </plugins>
     </pluginManagement>
   </build>

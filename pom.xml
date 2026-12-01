@@ -18,7 +18,7 @@
 
   <groupId>be.imgn.json</groupId>
   <artifactId>json-parent</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>JSON parent</name>
@@ -49,7 +49,7 @@
     <!-- Reproducible builds. A release sets it to the time of the commit it
          releases (-Dproject.build.outputTimestamp, in release.yml and
          scripts/release.sh); this value only serves other builds. -->
-    <project.build.outputTimestamp>2026-12-01T18:47:19Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-01T19:01:28Z</project.build.outputTimestamp>
 
     <gaia.version>0.2.0</gaia.version>
   </properties>

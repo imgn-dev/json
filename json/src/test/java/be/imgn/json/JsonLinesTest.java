@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
+import be.imgn.gaia.core.io.ByteReader;
 import be.imgn.gaia.core.io.ByteSource;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -123,7 +124,7 @@ class JsonLinesTest {
         var input = ("\"" + "x".repeat(1_000_000) + "\"").getBytes(UTF_8);
         var stream = new CountingStream(input);
 
-        try (var documents = limited.parseLines(() -> stream)) {
+        try (var documents = limited.parseLines(() -> ByteReader.of(stream))) {
             assertThatExceptionOfType(JsonParseException.class)
                     .isThrownBy(documents::toList)
                     .withMessage("line 1, column 100001: the line is longer than the maximum of 100000 bytes");
@@ -135,7 +136,7 @@ class JsonLinesTest {
     void closesTheSourceWithTheStream() throws IOException {
         var stream = new CountingStream("1\n2".getBytes(UTF_8));
 
-        try (var documents = PARSER.parseLines(() -> stream)) {
+        try (var documents = PARSER.parseLines(() -> ByteReader.of(stream))) {
             assertThat(documents.count()).isEqualTo(2);
             assertThat(stream.closed).isFalse();
         }
@@ -145,7 +146,7 @@ class JsonLinesTest {
     @Test
     void reportsReadErrorsAsUnchecked() throws IOException {
         var failure = new IOException("disk");
-        ByteSource source = () -> new InputStream() {
+        ByteSource source = () -> ByteReader.of(new InputStream() {
             @Override
             public int read() throws IOException {
                 throw failure;
@@ -155,7 +156,7 @@ class JsonLinesTest {
             public int read(byte[] buffer, int offset, int length) throws IOException {
                 throw failure;
             }
-        };
+        });
 
         try (var documents = PARSER.parseLines(source)) {
             assertThatExceptionOfType(UncheckedIOException.class)
@@ -213,12 +214,12 @@ class JsonLinesTest {
 
     /// Returns a source whose streams return at most some bytes at a time.
     private static ByteSource trickling(byte[] input, int most) {
-        return () -> new ByteArrayInputStream(input) {
+        return () -> ByteReader.of(new ByteArrayInputStream(input) {
             @Override
             public synchronized int read(byte[] buffer, int offset, int length) {
                 return super.read(buffer, offset, Math.min(length, most));
             }
-        };
+        });
     }
 
     /// A stream that counts the bytes read from it, and tells whether it was closed.

@@ -236,7 +236,7 @@ public final class JsonParser {
     public Stream<JsonDocument> parseLines(ByteSource source) throws IOException {
         requireNonNull(source, "source");
         checkLines();
-        var in = source.openStream();
+        var in = source.openReader().asInputStream();
         return lines(Lines.of(in, limits), JsonDocument::new).onClose(() -> close(in));
     }
 
@@ -286,7 +286,7 @@ public final class JsonParser {
         requireNonNull(type, "type");
         requireNonNull(source, "source");
         checkLines();
-        var in = source.openStream();
+        var in = source.openReader().asInputStream();
         return lines(Lines.of(in, limits), tape -> bind(type, tape)).onClose(() -> close(in));
     }
 
@@ -345,7 +345,7 @@ public final class JsonParser {
 
     byte[] read(ByteSource source) throws IOException {
         requireNonNull(source, "source");
-        try (var in = source.openStream()) {
+        try (var in = source.openReader().asInputStream()) {
             // One byte more than the maximum, for the tape builder to report the document as too long.
             var max = limits.maxDocumentLength();
             return in.readNBytes(max >= MAX_ARRAY ? MAX_ARRAY : max + 1);

@@ -210,7 +210,7 @@ public final class JsonWriter {
     public void writeLines(Iterable<? extends JsonValue> values, ByteSink sink) throws IOException {
         requireNonNull(values, "values");
         requireNonNull(sink, "sink");
-        try (var out = sink.openStream()) {
+        try (var out = sink.openWriter().asOutputStream()) {
             lines(values, out, TreeWriter::write);
         }
     }
@@ -265,7 +265,7 @@ public final class JsonWriter {
         requireNonNull(type, "type");
         requireNonNull(values, "values");
         requireNonNull(sink, "sink");
-        try (var out = sink.openStream()) {
+        try (var out = sink.openWriter().asOutputStream()) {
             lines(values, out, (output, value) -> writeRecord(type, output, value));
         }
     }
@@ -327,7 +327,7 @@ public final class JsonWriter {
     }
 
     private static int writeTo(Output output, ByteSink sink) throws IOException {
-        try (var out = sink.openStream()) {
+        try (var out = sink.openWriter().asOutputStream()) {
             return output.writeTo(out);
         }
     }

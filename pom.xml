@@ -12,7 +12,7 @@
   <parent>
     <groupId>be.imgn.parent</groupId>
     <artifactId>parent</artifactId>
-    <version>2026-11-01</version>
+    <version>2026-12-01</version>
     <relativePath/>
   </parent>
 
@@ -51,7 +51,7 @@
          scripts/release.sh); this value only serves other builds. -->
     <project.build.outputTimestamp>2026-11-17T00:00:00Z</project.build.outputTimestamp>
 
-    <gaia.version>0.1.2</gaia.version>
+    <gaia.version>0.2.0</gaia.version>
   </properties>
 
   <build>
@@ -67,6 +67,17 @@
             <skip>true</skip>
             <!-- Checked before skip is. -->
             <executable>java</executable>
+          </configuration>
+        </plugin>
+        <!-- A release is published as soon as Central validates it, and the build
+             waits until it is published, so that the release is tagged only then. -->
+        <plugin>
+          <groupId>org.sonatype.central</groupId>
+          <artifactId>central-publishing-maven-plugin</artifactId>
+          <configuration>
+            <autoPublish>true</autoPublish>
+            <waitUntil>published</waitUntil>
+            <waitMaxTime>3600</waitMaxTime>
           </configuration>
         </plugin>
       </plugins>

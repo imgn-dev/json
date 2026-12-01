@@ -26,7 +26,7 @@ The design, its trade-offs and how it is tested are in [docs/design.md](docs/des
 <dependency>
   <groupId>be.imgn.json</groupId>
   <artifactId>json</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
@@ -171,7 +171,7 @@ Add the processor to the compiler:
       <path>
         <groupId>be.imgn.json</groupId>
         <artifactId>json-processor</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>0.1.0</version>
       </path>
     </annotationProcessorPaths>
   </configuration>

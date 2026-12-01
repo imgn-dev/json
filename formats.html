@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formats · json</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="index.html">json</a>
+<a href="api/latest/">API</a>
+<a href="https://github.com/imgn-dev/json">GitHub</a>
+</header>
+<div class="layout">
+<nav aria-label="Guide">
+<ul>
+<li><a href="index.html">json</a></li>
+<li><a href="tree.html">The tree</a></li>
+<li><a href="writing.html">Writing</a></li>
+<li><a href="streaming.html">Streaming</a></li>
+<li><a href="binding.html">Binding records</a></li>
+<li><a href="formats.html" aria-current="page">Formats</a></li>
+<li><a href="errors.html">Errors and limits</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="formats">Formats</h1>
+<p>Besides JSON, the parser reads <a href="https://jsonc.org">JSONC</a> and <a href="https://spec.json5.org">JSON5</a>, and both the parser and
+the writer handle <a href="https://jsonlines.org">JSON Lines</a>.</p>
+<h2 id="jsonc-and-json5">JSONC and JSON5</h2>
+<p>A parser reads one <a href="api/latest/be.imgn.json/be/imgn/json/JsonFormat.html">JsonFormat</a>, chosen when it is built:</p>
+<pre><code class="language-java">JsonParser jsonc = JsonParser.builder().format(JsonFormat.JSONC).build();
+JsonParser json5 = JsonParser.builder().format(JsonFormat.JSON5).build();
+</code></pre>
+<p>Each format is read as strictly as JSON: it is a choice of syntax, not a set of leniencies, and a document is rejected
+as soon as it steps outside its format. Each format accepts everything the previous one does. Whatever the format,
+duplicate member names, unpaired surrogates and invalid UTF-8 are rejected, the <a href="errors.html#limits">limits</a> apply, and
+the document is read as JSON, which the <a href="writing.html">writer</a> writes back.</p>
+<p>An error that another format would accept says so:</p>
+<pre><code>line 1, column 9, at /a: expected ',' or '}' after a member, found '/': comments are not allowed in JSON
+(JsonFormat.JSONC allows them)
+</code></pre>
+<h3 id="jsonc">JSONC</h3>
+<p>JSONC is JSON with <code>//</code> and <code>/* */</code> comments wherever JSON has white space. A line comment ends with a line feed or a
+carriage return. Trailing commas, which JSONC lets a parser accept, are rejected, as by its reference parser.</p>
+<pre><code class="language-java">jsonc.parse(&quot;&quot;&quot;
+        {
+          // the port to listen on
+          &quot;port&quot;: 8080 /* the default */
+        }
+        &quot;&quot;&quot;);
+</code></pre>
+<h3 id="json5">JSON5</h3>
+<p>JSON5 adds to JSONC: trailing commas; names written as ECMAScript 5.1 identifiers; strings in single quotes, with more
+escape sequences and lines continued by a backslash; hexadecimal numbers, numbers with a leading or trailing decimal
+point or a plus sign, <code>NaN</code> and the infinities; and more white space, a leading byte order mark included.</p>
+<pre><code class="language-java">JsonDocument settings = json5.parse(&quot;{name: 'app', retries: 3, timeout: Infinity, mask: 0xFF,}&quot;);
+</code></pre>
+<p><code>NaN</code>, <code>Infinity</code> and <code>-Infinity</code> have no JSON form. <code>asDouble()</code> and <code>asFloat()</code> return them; the exact conversions,
+such as <code>asInt()</code>, throw an <code>ArithmeticException</code>; and writing them as JSON is an <code>IllegalArgumentException</code>,
+while <code>toString()</code> writes them <code>NaN</code>, <code>Infinity</code> and <code>-Infinity</code>, so that it never throws on them. A hexadecimal
+number reads as its value: <code>0xFF</code> is 255.</p>
+<h2 id="json-lines">JSON Lines</h2>
+<p>JSON Lines are one JSON value per line, each a document of its own. <code>parseLines</code> returns them as a <code>Stream</code>, parsed as
+it is consumed, and <code>parseLinesAs</code> binds each line to a <a href="binding.html">record</a>:</p>
+<pre><code class="language-java">try (Stream&lt;JsonDocument&gt; lines = new JsonParser().parseLines(ByteSource.of(path))) {
+    lines.forEach(line -&gt; handle(line.root()));
+}
+
+try (Stream&lt;Event&gt; events = new JsonParser().parseLinesAs(Event.class, ByteSource.of(path))) {
+    events.forEach(this::handle);
+}
+</code></pre>
+<ul>
+<li>Lines end with <code>\n</code>, the last one optionally; the <code>\r</code> of a <code>\r\n</code> is white space.</li>
+<li>A blank line, or a value that does not end on its line, is an error, thrown when the stream reaches that line:
+<code>line 2, column 1: expected a value, found the end of the line</code>.</li>
+<li>Positions are those in the whole input, and the limits apply to each line.</li>
+<li>From a <code>ByteSource</code>, the source is read as the stream is consumed, and stays open until the stream is closed: close
+it, with a <code>try</code>-with-resources statement. An error reading it is an <code>UncheckedIOException</code>, thrown by the stream.</li>
+<li>JSON Lines are JSON only: a parser built for JSONC or JSON5 throws an <code>IllegalStateException</code>.</li>
+</ul>
+<p>The writer writes each value compact, whatever its indentation, followed by <code>\n</code>, the last one included:</p>
+<pre><code class="language-java">String lines = new JsonWriter().formatLines(values);
+new JsonWriter().writeLinesAs(Event.class, events, out); // written as they come, not held in memory
+</code></pre>
+
+</main>
+</div>
+</body>
+</html>

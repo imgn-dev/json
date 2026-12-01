@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streaming · json</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="index.html">json</a>
+<a href="api/latest/">API</a>
+<a href="https://github.com/imgn-dev/json">GitHub</a>
+</header>
+<div class="layout">
+<nav aria-label="Guide">
+<ul>
+<li><a href="index.html">json</a></li>
+<li><a href="tree.html">The tree</a></li>
+<li><a href="writing.html">Writing</a></li>
+<li><a href="streaming.html" aria-current="page">Streaming</a></li>
+<li><a href="binding.html">Binding records</a></li>
+<li><a href="formats.html">Formats</a></li>
+<li><a href="errors.html">Errors and limits</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="streaming">Streaming</h1>
+<p>The <a href="tree.html">tree</a> and <a href="binding.html">binding</a> both rest on a public streaming API, in <code>be.imgn.json.stream</code>, which reads
+and writes a document value by value. Use it to read a few members of a large document without creating the others,
+or to write a document without building it first.</p>
+<h2 id="reading">Reading</h2>
+<p><code>JsonParser.reader</code> returns a <a href="api/latest/be.imgn.json/be/imgn/json/stream/JsonStreamReader.html">JsonStreamReader</a>, at the root value. The
+parser validates the whole document first, as it does for the tree, so reading never finds an invalid document.</p>
+<pre><code class="language-java">private static final JsonNames NAMES = JsonNames.of(&quot;id&quot;, &quot;tags&quot;);
+
+JsonStreamReader reader = new JsonParser().reader(bytes);
+long id = 0;
+List&lt;String&gt; tags = new ArrayList&lt;&gt;();
+reader.beginObject();
+while (reader.hasNextMember()) {
+    switch (reader.name(NAMES)) {
+        case 0 -&gt; id = reader.readLong();
+        case 1 -&gt; {
+            reader.beginArray();
+            while (reader.hasNextElement()) {
+                tags.add(reader.readString());
+            }
+        }
+        default -&gt; reader.skipValue();
+    }
+}
+</code></pre>
+<ul>
+<li><code>beginObject</code> and <code>hasNextMember</code> walk the members of an object, <code>beginArray</code> and <code>hasNextElement</code> the elements of an
+array; <code>hasNextMember</code> and <code>hasNextElement</code> read the end of their object or array, and return <code>false</code>.</li>
+<li><code>name</code> matches a member name against <a href="api/latest/be.imgn.json/be/imgn/json/stream/JsonNames.html">JsonNames</a>, known in advance, without
+creating a <code>String</code>, and returns its index, or -1. <code>readName</code> returns the name instead.</li>
+<li><code>readString</code>, <code>readLong</code>, <code>readInt</code>, <code>readDouble</code>, <code>readBigDecimal</code>, <code>readBoolean</code>… read a value of their type. A
+number is read as an integer type when its value is an integer in its range, as in the tree.</li>
+<li><code>peek</code> returns the type of the next value, and <code>readNull</code> reads it only if it is <code>null</code>.</li>
+<li><code>readValue</code> reads any value as a <a href="api/latest/be.imgn.json/be/imgn/json/JsonValue.html">JsonValue</a>; <code>skipValue</code> skips it, at a cost that does
+not depend on its size.</li>
+</ul>
+<p>A value of another type than the one read is a <a href="api/latest/be.imgn.json/be/imgn/json/JsonMappingException.html">JsonMappingException</a>, at
+the position and path of the value: <code>line 1, column 8, at /id: expected a long, found a string</code>. A call out of order,
+such as reading a value where the reader is at a member name, is an <code>IllegalStateException</code>.</p>
+<p>A reader is not thread-safe.</p>
+<h2 id="writing">Writing</h2>
+<p><code>JsonWriter.streamWriter</code> returns a <a href="api/latest/be.imgn.json/be/imgn/json/stream/JsonStreamWriter.html">JsonStreamWriter</a>, compact or pretty as
+the writer. Its methods chain:</p>
+<pre><code class="language-java">JsonStreamWriter writer = new JsonWriter().streamWriter();
+writer.beginObject()
+        .name(&quot;id&quot;).value(42)
+        .name(&quot;total&quot;).value(new BigDecimal(&quot;19.90&quot;))
+        .name(&quot;tags&quot;).beginArray().value(&quot;a&quot;).endArray()
+        .name(&quot;note&quot;).nullValue()
+        .endObject();
+byte[] json = writer.toByteArray(); // {&quot;id&quot;:42,&quot;total&quot;:19.90,&quot;tags&quot;:[&quot;a&quot;],&quot;note&quot;:null}
+</code></pre>
+<p><code>writeTo</code> writes the document to an <code>OutputStream</code> instead. <code>name(names, index)</code> writes one of the
+<a href="api/latest/be.imgn.json/be/imgn/json/stream/JsonNames.html">JsonNames</a>, already encoded, and <code>value(JsonValue)</code> a whole value of the tree.</p>
+<p>The writer checks the grammar: a value where a member name is expected, a second root value, an end that does not match
+its start, or a document taken before it is complete, is an <code>IllegalStateException</code>.</p>
+<p>A writer is not thread-safe.</p>
+
+</main>
+</div>
+</body>
+</html>

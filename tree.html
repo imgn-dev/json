@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The tree · json</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="index.html">json</a>
+<a href="api/latest/">API</a>
+<a href="https://github.com/imgn-dev/json">GitHub</a>
+</header>
+<div class="layout">
+<nav aria-label="Guide">
+<ul>
+<li><a href="index.html">json</a></li>
+<li><a href="tree.html" aria-current="page">The tree</a></li>
+<li><a href="writing.html">Writing</a></li>
+<li><a href="streaming.html">Streaming</a></li>
+<li><a href="binding.html">Binding records</a></li>
+<li><a href="formats.html">Formats</a></li>
+<li><a href="errors.html">Errors and limits</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="the-tree">The tree</h1>
+<h2 id="parsing-a-document">Parsing a document</h2>
+<p><a href="api/latest/be.imgn.json/be/imgn/json/JsonParser.html">JsonParser</a> parses a document from bytes in UTF-8, a <code>String</code>, or one of gaia's
+<code>ByteSource</code> and <code>CharSource</code>, which it reads whole. It returns a <a href="api/latest/be.imgn.json/be/imgn/json/JsonDocument.html">JsonDocument</a>: the
+root value, and where each value is written.</p>
+<pre><code class="language-java">JsonParser parser = new JsonParser();
+JsonDocument document = parser.parse(&quot;&quot;&quot;
+        {
+          &quot;id&quot;: 42,
+          &quot;customer&quot;: {&quot;name&quot;: &quot;Ada&quot;, &quot;e-mail&quot;: &quot;ada@example.com&quot;},
+          &quot;tags&quot;: [&quot;new&quot;, &quot;priority&quot;],
+          &quot;total&quot;: 19.90
+        }
+        &quot;&quot;&quot;);
+JsonValue root = document.root();
+</code></pre>
+<p>The whole document is validated before <code>parse</code> returns: a document that is not valid JSON never yields a value. See
+<a href="errors.html">Errors and limits</a>.</p>
+<h2 id="values">Values</h2>
+<p>A value is a <a href="api/latest/be.imgn.json/be/imgn/json/JsonValue.html">JsonValue</a>, a sealed interface, so a <code>switch</code> over its six types needs no
+<code>default</code>:</p>
+<pre><code class="language-java">static String describe(JsonValue value) {
+    return switch (value) {
+        case JsonObject object -&gt; &quot;an object of &quot; + object.size() + &quot; members&quot;;
+        case JsonArray array -&gt; &quot;an array of &quot; + array.size() + &quot; elements&quot;;
+        case JsonString string -&gt; &quot;the string &quot; + string.value();
+        case JsonNumber number -&gt; &quot;the number &quot; + number;
+        case JsonBoolean bool -&gt; &quot;the boolean &quot; + bool.value();
+        case JsonNull ignored -&gt; &quot;null&quot;;
+    };
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>JSON</th>
+<th>Value</th>
+<th>Reads as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>object</td>
+<td><a href="api/latest/be.imgn.json/be/imgn/json/JsonObject.html">JsonObject</a></td>
+<td><code>get(name)</code>, an <code>Optional</code>; <code>members()</code>, a <code>Map</code>, in order</td>
+</tr>
+<tr>
+<td>array</td>
+<td><a href="api/latest/be.imgn.json/be/imgn/json/JsonArray.html">JsonArray</a></td>
+<td><code>get(index)</code>; <code>elements()</code>, a <code>List</code></td>
+</tr>
+<tr>
+<td>string</td>
+<td><a href="api/latest/be.imgn.json/be/imgn/json/JsonString.html">JsonString</a></td>
+<td><code>value()</code>, a <code>String</code></td>
+</tr>
+<tr>
+<td>number</td>
+<td><a href="api/latest/be.imgn.json/be/imgn/json/JsonNumber.html">JsonNumber</a></td>
+<td><code>asInt()</code>, <code>asLong()</code>, <code>asDouble()</code>, <code>asBigDecimal()</code>…</td>
+</tr>
+<tr>
+<td>boolean</td>
+<td><a href="api/latest/be.imgn.json/be/imgn/json/JsonBoolean.html">JsonBoolean</a></td>
+<td><code>value()</code>; the constants <code>TRUE</code> and <code>FALSE</code></td>
+</tr>
+<tr>
+<td><code>null</code></td>
+<td><a href="api/latest/be.imgn.json/be/imgn/json/JsonNull.html">JsonNull</a></td>
+<td>the constant <code>INSTANCE</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>type()</code> returns the type of a value as a <a href="api/latest/be.imgn.json/be/imgn/json/JsonType.html">JsonType</a>, and <code>toString()</code> returns it as compact
+JSON (but for the <code>NaN</code> and infinities of <a href="formats.html#json5">JSON5</a>: see <a href="writing.html">Writing</a>).</p>
+<pre><code class="language-java">JsonObject order = (JsonObject) document.root();
+long id = ((JsonNumber) order.get(&quot;id&quot;).orElseThrow()).asLong();             // 42
+JsonArray tags = (JsonArray) order.get(&quot;tags&quot;).orElseThrow();
+String first = ((JsonString) tags.get(0)).value();                            // &quot;new&quot;
+for (Map.Entry&lt;String, JsonValue&gt; member : order.members().entrySet()) {     // id, customer, tags, total
+    System.out.println(member.getKey() + &quot; is &quot; + describe(member.getValue()));
+}
+</code></pre>
+<p>Values are immutable: the maps and lists they return cannot be modified.</p>
+<h2 id="numbers">Numbers</h2>
+<p>A number is kept exactly as it is written, and converted only when it is read:</p>
+<ul>
+<li><code>asInt()</code>, <code>asLong()</code>, <code>asShort()</code>, <code>asByte()</code> and <code>asBigInteger()</code> are exact. They accept any number whose value is
+an integer in their range, <code>1.0</code> and <code>1e2</code> included, and throw an <code>ArithmeticException</code> otherwise: <code>19.90 is not an int</code>.</li>
+<li><code>asDouble()</code> and <code>asFloat()</code> return the nearest value.</li>
+<li><code>asBigDecimal()</code> is exact: <code>19.90</code> keeps its scale.</li>
+</ul>
+<p>Two numbers are equal when their values are: <code>1</code>, <code>1.0</code> and <code>1e0</code> are equal. <code>toString()</code> returns the number as it is
+written.</p>
+<h2 id="positions">Positions</h2>
+<p>The document tells where each of its values starts, as a <a href="api/latest/be.imgn.json/be/imgn/json/JsonPosition.html">JsonPosition</a>: a line and a
+column, both from 1, the column counted in UTF-16 code units, as in a <code>String</code>.</p>
+<pre><code class="language-java">document.rootPosition();                 // line 1, column 1
+document.position(order, &quot;total&quot;);      // line 5, column 12
+document.position(tags, 1);             // line 4, column 19
+</code></pre>
+<p>The object or array must be one of this document, as the document returned it.</p>
+<h2 id="laziness-and-memory">Laziness and memory</h2>
+<p>The objects and arrays of a document are lazy: each value is created on its first access, from the document's bytes
+and its index, which a value keeps in memory while it is referenced. To keep a small part of a large document,
+copy it: <code>JsonObject.copyOf</code> and <code>JsonArray.copyOf</code> make copies that do not keep the document, and neither do the
+objects and arrays they hold.</p>
+<pre><code class="language-java">JsonObject customer = JsonObject.copyOf((JsonObject) order.get(&quot;customer&quot;).orElseThrow());
+</code></pre>
+<h2 id="building-values">Building values</h2>
+<p>Values are also built directly, to be <a href="writing.html">written</a>:</p>
+<pre><code class="language-java">JsonObject built = JsonObject.builder()
+        .put(&quot;id&quot;, JsonNumber.of(42))
+        .put(&quot;tags&quot;, JsonArray.of(new JsonString(&quot;new&quot;), new JsonString(&quot;priority&quot;)))
+        .put(&quot;paid&quot;, JsonBoolean.TRUE)
+        .put(&quot;note&quot;, JsonNull.INSTANCE)
+        .build();                         // {&quot;id&quot;:42,&quot;tags&quot;:[&quot;new&quot;,&quot;priority&quot;],&quot;paid&quot;:true,&quot;note&quot;:null}
+</code></pre>
+<p><code>JsonObject.of(map)</code> and <code>JsonArray.of(list)</code> copy a map or a list. A builder rejects a name it already has, as the
+parser does. <code>JsonNumber.of</code> takes a <code>long</code>, a finite <code>double</code>, a <code>BigInteger</code> or a <code>BigDecimal</code>, and
+<code>JsonNumber.parse</code> the text of a JSON number.</p>
+<p>Values compare by content: objects with the same members, whatever their order, are equal, whether parsed or built.</p>
+
+</main>
+</div>
+</body>
+</html>

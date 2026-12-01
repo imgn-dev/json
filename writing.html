@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing · json</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="index.html">json</a>
+<a href="api/latest/">API</a>
+<a href="https://github.com/imgn-dev/json">GitHub</a>
+</header>
+<div class="layout">
+<nav aria-label="Guide">
+<ul>
+<li><a href="index.html">json</a></li>
+<li><a href="tree.html">The tree</a></li>
+<li><a href="writing.html" aria-current="page">Writing</a></li>
+<li><a href="streaming.html">Streaming</a></li>
+<li><a href="binding.html">Binding records</a></li>
+<li><a href="formats.html">Formats</a></li>
+<li><a href="errors.html">Errors and limits</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="writing">Writing</h1>
+<p><a href="api/latest/be.imgn.json/be/imgn/json/JsonWriter.html">JsonWriter</a> writes a value as JSON, in UTF-8: to a <code>String</code>, to bytes, to an
+<code>OutputStream</code>, or to one of gaia's <code>ByteSink</code>s.</p>
+<pre><code class="language-java">JsonWriter writer = new JsonWriter();
+String text = writer.format(value);
+byte[] bytes = writer.toBytes(value);
+writer.write(value, out);                       // an OutputStream, which is not closed
+writer.write(value, ByteSink.of(path));
+</code></pre>
+<h2 id="compact-or-pretty">Compact or pretty</h2>
+<p>A writer is compact by default. <code>JsonWriter.pretty()</code> indents with 2 spaces, and puts a space after each colon;
+<code>indent</code> sets another indentation:</p>
+<pre><code class="language-java">new JsonWriter().format(order);
+// {&quot;id&quot;:42,&quot;tags&quot;:[&quot;new&quot;,&quot;priority&quot;],&quot;paid&quot;:true,&quot;note&quot;:null}
+
+JsonWriter.pretty().format(order);
+// {
+//   &quot;id&quot;: 42,
+//   &quot;tags&quot;: [
+//     &quot;new&quot;,
+//     &quot;priority&quot;
+//   ],
+//   &quot;paid&quot;: true,
+//   &quot;note&quot;: null
+// }
+
+JsonWriter.builder().indent(4).build().format(order);
+</code></pre>
+<p><code>toString()</code> on any value is the same as a compact writer's <code>format</code>, except for the <code>NaN</code> and infinities of
+<a href="formats.html#json5">JSON5</a>: <code>toString()</code> writes them <code>NaN</code>, <code>Infinity</code> and <code>-Infinity</code>, where <code>format</code> rejects them.</p>
+<h2 id="strings-and-numbers">Strings and numbers</h2>
+<p>A string is written in UTF-8, with <code>&quot;</code>, <code>\</code> and the control characters escaped, and nothing else. A string with an
+unpaired surrogate, which UTF-8 cannot encode, is an <code>IllegalArgumentException</code>; the parser never creates one.</p>
+<p>A number is written as it was parsed or created: <code>1.0e2</code> stays <code>1.0e2</code>, and <code>0.10</code> keeps its trailing zero. <code>NaN</code> and
+the infinities, which <a href="formats.html#json5">JSON5</a> can read, have no JSON form: writing one is an
+<code>IllegalArgumentException</code>.</p>
+<h2 id="records">Records</h2>
+<p>The writer also writes records, through the code the annotation processor generates: <code>formatAs</code>, <code>toBytesAs</code> and
+<code>writeAs</code>. See <a href="binding.html#writing-records">Binding records</a>. A record component that is <code>null</code> is omitted, unless the
+writer is built with <code>writeNullMembers()</code>.</p>
+<h2 id="json-lines">JSON Lines</h2>
+<p><code>formatLines</code> and <code>writeLines</code> write values as <a href="formats.html#json-lines">JSON Lines</a>: each value compact, whatever the
+indentation of the writer, followed by <code>\n</code>.</p>
+<h2 id="value-by-value">Value by value</h2>
+<p><code>streamWriter()</code> returns a <a href="api/latest/be.imgn.json/be/imgn/json/stream/JsonStreamWriter.html">JsonStreamWriter</a>, compact or pretty as the
+writer, to write a document without building its values first. See <a href="streaming.html#writing">Streaming</a>.</p>
+
+</main>
+</div>
+</body>
+</html>

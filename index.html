@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>json</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="index.html">json</a>
+<a href="api/latest/">API</a>
+<a href="https://github.com/imgn-dev/json">GitHub</a>
+</header>
+<div class="layout">
+<nav aria-label="Guide">
+<ul>
+<li><a href="index.html" aria-current="page">json</a></li>
+<li><a href="tree.html">The tree</a></li>
+<li><a href="writing.html">Writing</a></li>
+<li><a href="streaming.html">Streaming</a></li>
+<li><a href="binding.html">Binding records</a></li>
+<li><a href="formats.html">Formats</a></li>
+<li><a href="errors.html">Errors and limits</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="json">json</h1>
+<p>json is a fast, strict <a href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259</a> JSON parser and writer for Java 25 or later,
+with no dependency besides <a href="https://imgn.dev/gaia/">gaia-core</a>. Every class is documented in the
+<a href="https://imgn.dev/json/api/latest/">API documentation</a>.</p>
+<ul>
+<li>It validates a whole document before anything is read from it, and rejects everything that is not JSON. See
+<a href="errors.html">Errors and limits</a>.</li>
+<li>It parses into a lazy, immutable tree, whose numbers stay exact until they are converted. See <a href="tree.html">The tree</a>.</li>
+<li>It writes compact or pretty JSON, in UTF-8. See <a href="writing.html">Writing</a>.</li>
+<li>It reads and writes value by value, with a public streaming API. See <a href="streaming.html">Streaming</a>.</li>
+<li>It binds documents to records, through code an annotation processor generates: no reflection. See
+<a href="binding.html">Binding records</a>.</li>
+<li>It reads JSONC, JSON5 and JSON Lines too, each as strictly as JSON. See <a href="formats.html">Formats</a>.</li>
+</ul>
+<h2 id="artifacts">Artifacts</h2>
+<table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Module</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>json</code></td>
+<td><code>be.imgn.json</code></td>
+<td><a href="tree.html">Parses</a>, <a href="writing.html">writes</a>, <a href="streaming.html">streams</a> and <a href="binding.html">binds</a> documents</td>
+</tr>
+<tr>
+<td><code>json-processor</code></td>
+<td><code>be.imgn.json.processor</code></td>
+<td><a href="binding.html#setting-up-the-processor">Generates the code that binds documents to records</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="setting-up">Setting up</h2>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;be.imgn.json&lt;/groupId&gt;
+  &lt;artifactId&gt;json&lt;/artifactId&gt;
+  &lt;version&gt;${json.version}&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p>On the module path, require the module: <code>requires be.imgn.json;</code>. It requires <code>be.imgn.gaia.core</code> transitively, as
+gaia's sources and sinks are part of its API.</p>
+<h2 id="a-first-document">A first document</h2>
+<pre><code class="language-java">JsonDocument document = new JsonParser().parse(&quot;&quot;&quot;
+        {&quot;id&quot;: 42, &quot;tags&quot;: [&quot;new&quot;, &quot;priority&quot;]}
+        &quot;&quot;&quot;);
+JsonObject order = (JsonObject) document.root();
+long id = ((JsonNumber) order.get(&quot;id&quot;).orElseThrow()).asLong(); // 42
+
+String compact = new JsonWriter().format(order); // {&quot;id&quot;:42,&quot;tags&quot;:[&quot;new&quot;,&quot;priority&quot;]}
+</code></pre>
+<p><a href="api/latest/be.imgn.json/be/imgn/json/JsonParser.html">JsonParser</a> and <a href="api/latest/be.imgn.json/be/imgn/json/JsonWriter.html">JsonWriter</a> are immutable and
+thread-safe, and hold nothing but their settings: keep one in a constant, or create one per call, which costs nothing.</p>
+<h2 id="packages">Packages</h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>be.imgn.json</code></td>
+<td>the parser and the writer, documents, the tree of values, the exceptions</td>
+</tr>
+<tr>
+<td><code>be.imgn.json.stream</code></td>
+<td>the streaming reader and writer</td>
+</tr>
+<tr>
+<td><code>be.imgn.json.bind</code></td>
+<td>the annotations of binding</td>
+</tr>
+<tr>
+<td><code>be.imgn.json.spi</code></td>
+<td>what the code the processor generates calls: nothing to use directly</td>
+</tr>
+</tbody>
+</table>
+<h2 id="nulls">Nulls</h2>
+<p>Every package of json is annotated with JSpecify's <code>@NullMarked</code>: a parameter or a return value is never null unless
+it is annotated <code>@Nullable</code>. A method given null where it doesn't accept it throws <code>NullPointerException</code>, naming the
+parameter.</p>
+
+</main>
+</div>
+</body>
+</html>
